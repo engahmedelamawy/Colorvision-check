@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8" />
+    <title>فحص رؤية الألوان</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f9f9f9;
+            direction: rtl;
+            text-align: center;
+            padding: 40px 20px;
+            color: #333;
+        }
+
+        #welcome, #test-area, #result {
+            max-width: 450px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            padding: 25px 20px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+
+        p {
+            font-size: 1.1em;
+            line-height: 1.5em;
+            margin-bottom: 25px;
+        }
+
+        button {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+        button:hover {
+            background-color: #219150;
+        }
+
+        #test-area {
+            display: none;
+        }
+
+        img {
+            width: 300px;
+            height: auto;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+
+        input[type="text"] {
+            width: 160px;
+            padding: 10px;
+            font-size: 1em;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        #result {
+            display: none;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        #retry-btn {
+            margin-top: 20px;
+            background-color: #e74c3c;
+        }
+        #retry-btn:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="welcome">
+        <h1>فحص رؤية الألوان - إعداد المهندس أحمد العماوي</h1>
+        <p>
+            يُجري هذا الفحص تقييمًا مبدئيًا لقدرتك على تمييز الألوان باستخدام <strong>اختبار إيشيهارا</strong>، وهو أحد أكثر الأساليب المعتمدة للكشف عن اضطرابات رؤية الألوان مثل عمى الألوان.
+        </p>
+        <button id="start-btn">ابدأ الاختبار</button>
+    </div>
+
+    <div id="test-area">
+        <img id="test-image" src="" alt="صورة اختبار عمى الألوان" />
+        <div>
+            <input type="text" id="user-answer" placeholder="ما الرقم الذي تراه؟" inputmode="numeric" pattern="[0-9]*" />
+        </div>
+        <button id="next-btn">التالي</button>
+    </div>
+
+    <div id="result">
+        <p id="result-message"></p>
+        <button id="retry-btn">إعادة الاختبار</button>
+    </div>
+
+    <script>
+        const images = [
+            { file: "2.jpg", answer: "2" },
+            { file: "6.jpg", answer: "6" },
+            { file: "12.jpg", answer: "12" },
+            { file: "16.jpg", answer: "16" },
+            { file: "29.jpg", answer: "29" },
+            { file: "74.jpg", answer: "74" }
+        ];
+
+        let currentIndex = 0;
+        let score = 0;
+
+        const welcomeDiv = document.getElementById("welcome");
+        const testArea = document.getElementById("test-area");
+        const resultDiv = document.getElementById("result");
+
+        const testImage = document.getElementById("test-image");
+        const userAnswerInput = document.getElementById("user-answer");
+        const resultMessage = document.getElementById("result-message");
+
+        document.getElementById("start-btn").addEventListener("click", () => {
+            welcomeDiv.style.display = "none";
+            testArea.style.display = "block";
+            currentIndex = 0;
+            score = 0;
+            showImage(currentIndex);
+        });
+
+        document.getElementById("next-btn").addEventListener("click", () => {
+            let userInput = userAnswerInput.value.trim();
+
+            if(userInput === "") {
+                alert("يرجى إدخال رقم الإجابة");
+                return;
+            }
+
+            let normalized = normalizeAnswer(userInput);
+
+            if(normalized === null) {
+                alert("الرجاء إدخال رقم بالأرقام فقط (مثال: 12 أو ١٢)");
+                return;
+            }
+
+            if(normalized === images[currentIndex].answer) {
+                score++;
+            }
+
+            currentIndex++;
+            userAnswerInput.value = "";
+
+            if(currentIndex < images.length) {
+                showImage(currentIndex);
+            } else {
+                showResult();
+            }
+        });
+
+        document.getElementById("retry-btn").addEventListener("click", () => {
+            resultDiv.style.display = "none";
+            welcomeDiv.style.display = "block";
+        });
+
+        function showImage(index) {
+            testImage.src = images[index].file;
+            userAnswerInput.focus();
+        }
+
+        function showResult() {
+            testArea.style.display = "none";
+            resultDiv.style.display = "block";
+
+            let msg = `انتهى الاختبار! لقد أجبت بشكل صحيح على ${score} من ${images.length} صور.`;
+            if(score < 4) {
+                msg += `\nلم تجتز الاختبار. حاول مراجعة طبيب متخصص.`;
+            }
+            resultMessage.innerText = msg;
+        }
+
+        // تحويل الأرقام العربية إلى إنجليزية
+        function normalizeAnswer(input) {
+            input = input.trim();
+
+            // تحويل الأرقام العربية إلى إنجليزية
+            const converted = input.replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x0660);
+
+            // التأكد أنه رقم فقط
+            if (!/^\d+$/.test(converted)) {
+                return null;
+            }
+
+            return converted;
+        }
+    </script>
+
+</body>
+</html>
